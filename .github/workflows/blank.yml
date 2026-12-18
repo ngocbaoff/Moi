@@ -1,0 +1,78 @@
+
+name: Build VietNav Forge 1.20.4
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Extract VietNav source
+        run: |
+          ZIP_FILE="VietNav-forge-1.20.4-src(1).zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Khong tim thay ZIP:"
+            find . -maxdepth 2 -type f
+            exit 1
+          fi
+
+          unzip -o "$ZIP_FILE" -d extracted
+
+      - name: Download Forge MDK
+        run: |
+          curl -L \
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.4-49.0.30/forge-1.20.4-49.0.30-mdk.zip" \
+            -o forge-mdk.zip
+
+          unzip -q forge-mdk.zip -d mdk
+
+      - name: Install VietNav source
+        run: |
+          if [ ! -d "extracted/vietnav/src/main" ]; then
+            echo "Khong tim thay src/main cua VietNav"
+            find extracted -maxdepth 5 -type d
+            exit 1
+          fi
+
+          rm -rf mdk/src/main
+
+          mkdir -p mdk/src
+
+          cp -r extracted/vietnav/src/main mdk/src/main
+
+          sed -i 's/^mod_id=.*/mod_id=vietnav/' mdk/gradle.properties
+          sed -i 's/^mod_group_id=.*/mod_group_id=com.vietnav/' mdk/gradle.properties
+          sed -i 's/^mod_name=.*/mod_name=VietNav/' mdk/gradle.properties
+          sed -i 's/^mod_version=.*/mod_version=1.0.0/' mdk/gradle.properties
+
+      - name: Build VietNav
+        run: |
+          gradle --version
+          gradle --no-daemon -p mdk build
+
+      - name: Upload VietNav JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: VietNav-Forge-1.20.4
+          path: mdk/build/libs/*.jar
+          if-no-files-found: error
