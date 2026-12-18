@@ -28,11 +28,11 @@ jobs:
 
       - name: Extract VietNav source
         run: |
-          ZIP_FILE="VietNav-forge-1.20.4-src(1).zip"
+          ZIP_FILE="VietNav-forge-1.20.4-src.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "Khong tim thay ZIP:"
-            find . -maxdepth 2 -type f
+            echo "Khong tim thay ZIP"
+            ls -la
             exit 1
           fi
 
@@ -40,25 +40,24 @@ jobs:
 
       - name: Download Forge MDK
         run: |
-          curl -L \
+          curl -fL \
             "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.4-49.0.30/forge-1.20.4-49.0.30-mdk.zip" \
             -o forge-mdk.zip
-
           unzip -q forge-mdk.zip -d mdk
 
       - name: Install VietNav source
         run: |
-          if [ ! -d "extracted/vietnav/src/main" ]; then
-            echo "Khong tim thay src/main cua VietNav"
+          SOURCE_DIR=$(find extracted -type d -path '*/src/main' | head -n 1)
+
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "Khong tim thay src/main"
             find extracted -maxdepth 5 -type d
             exit 1
           fi
 
           rm -rf mdk/src/main
-
           mkdir -p mdk/src
-
-          cp -r extracted/vietnav/src/main mdk/src/main
+          cp -r "$SOURCE_DIR" mdk/src/main
 
           sed -i 's/^mod_id=.*/mod_id=vietnav/' mdk/gradle.properties
           sed -i 's/^mod_group_id=.*/mod_group_id=com.vietnav/' mdk/gradle.properties
